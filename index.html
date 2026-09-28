@@ -815,15 +815,7 @@ footer strong { color: var(--straw); }
       </div>
     </div>
 
-    <div class="drive-bar">
-      <input type="text" class="drive-field" id="folder-input"
-        placeholder="Google Drive Folder ID or URL…"
-        value="1TS_LrhKbKW-RXKtDkxzVfhp10j_0rNCX">
-      <button class="btn-go" id="btn-load">Load ▶</button>
-    </div>
-
     <div class="header-actions">
-      <button class="icon-btn" id="btn-setup" title="API Setup">⚙</button>
       <button class="icon-btn" id="btn-qr"    title="QR Code">
         <img src="qr-code.jpg" alt="QR">
       </button>
@@ -860,9 +852,9 @@ footer strong { color: var(--straw); }
     <div class="hero-guide">
       <h4>⚡ Quick Start</h4>
       <ol>
-        <li>Click <strong>⚙</strong> in the header → paste your Google Drive API key</li>
-        <li>Folder ID is pre-filled → click <strong>Load ▶</strong></li>
-        <li>Files auto-classify into tabs — Videos · Slides · PDFs · Infographics</li>
+        <li>Content loads automatically — <strong>no login or API key needed</strong></li>
+        <li>Browse the tabs: Videos · Slides · PDFs · Infographics</li>
+        <li>Every item has a ⬇ Export button to save it for offline learning</li>
         <li>Click any PDF or Presentation card to open fullscreen instantly</li>
       </ol>
     </div>
@@ -899,24 +891,6 @@ footer strong { color: var(--straw); }
   <a href="https://soil-media-portal.vercel.app/" target="_blank" rel="noopener">↗ Open Portal</a>
 </div>
 
-<!-- ════════════ SETUP MODAL ════════════ -->
-<div id="setup-modal">
-  <div class="setup-box">
-    <h3>⚙️ Google Drive Setup</h3>
-    <label class="field-label">Google Drive API Key</label>
-    <input type="password" class="field-input" id="api-key-input" placeholder="AIza…">
-    <p style="font-size:11px;color:#aaa;margin-top:6px">Stored in browser localStorage only — never sent anywhere except Google APIs.</p>
-    <div style="margin-top:24px">
-      <div class="setup-step"><div class="step-n">1</div><p>Go to <a href="https://console.cloud.google.com/" target="_blank" style="color:var(--sage)">Google Cloud Console</a> → Enable <strong>Google Drive API</strong>.</p></div>
-      <div class="setup-step"><div class="step-n">2</div><p><strong>APIs &amp; Services → Credentials → Create API Key.</strong> Restrict it to Google Drive API only.</p></div>
-      <div class="setup-step"><div class="step-n">3</div><p>In Google Drive → right-click folder → <strong>Share → Anyone with the link → Viewer.</strong> Folder ID is the segment after <code>/folders/</code> in the URL.</p></div>
-      <div class="setup-step"><div class="step-n">4</div><p>Paste the key above → Save → click <strong>Load ▶</strong> in the header.</p></div>
-    </div>
-    <button class="btn-save" id="btn-save-key">💾 Save Key &amp; Close</button>
-    <button class="btn-cancel" onclick="closeSetup()">Cancel</button>
-  </div>
-</div>
-
 <!-- ════════════ LIGHTBOX ════════════ -->
 <div id="lightbox">
   <button class="lb-x" id="lb-close">✕</button>
@@ -943,9 +917,6 @@ footer strong { color: var(--straw); }
 const Q = id => document.getElementById(id);
 
 // ── Elements
-const folderInput  = Q('folder-input');
-const btnLoad      = Q('btn-load');
-const btnSetup     = Q('btn-setup');
 const btnQR        = Q('btn-qr');
 const statusBar    = Q('status-bar');
 const statusText   = Q('status-text');
@@ -969,14 +940,10 @@ const lbClose      = Q('lb-close');
 const toast        = Q('toast');
 
 // ── State
-let apiKey = localStorage.getItem('gd_api_key') || '';
-if (apiKey) Q('api-key-input').value = apiKey;
 
 // ── Utilities
 const showStatus = msg  => { statusText.textContent = msg; statusBar.classList.add('visible'); };
 const hideStatus = ()   => statusBar.classList.remove('visible');
-const openSetup  = ()   => Q('setup-modal').classList.add('open');
-const closeSetup = ()   => Q('setup-modal').classList.remove('open');
 
 function showToast(msg, isError = false, dur = 4200) {
   toast.textContent = msg;
@@ -992,18 +959,6 @@ function getFolderId(raw) {
   if (/^[a-zA-Z0-9_-]{10,}$/.test(raw)) return raw;
   return null;
 }
-
-// ── Setup modal
-btnSetup.addEventListener('click', openSetup);
-Q('setup-modal').addEventListener('click', e => { if (e.target === Q('setup-modal')) closeSetup(); });
-Q('btn-save-key').addEventListener('click', () => {
-  const k = Q('api-key-input').value.trim();
-  if (!k) { showToast('Please enter a valid API key', true); return; }
-  apiKey = k;
-  localStorage.setItem('gd_api_key', k);
-  closeSetup();
-  showToast('✅ API key saved', false, 2200);
-});
 
 // ── QR Popover
 btnQR.addEventListener('click', e => { e.stopPropagation(); qrPop.classList.toggle('open'); });
@@ -1077,13 +1032,10 @@ const thumbURL    = id      => `https://lh3.googleusercontent.com/d/${id}=w700`;
 const viewURL     = id      => `https://drive.google.com/file/d/${id}/view`;
 
 function downloadURL(id, mimeType) {
-  const exports = {
-    'application/vnd.google-apps.presentation':
-      'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-  };
-  if (exports[mimeType])
-    return `https://www.googleapis.com/drive/v3/files/${id}/export?mimeType=${encodeURIComponent(exports[mimeType])}&key=${apiKey}`;
-  return `https://www.googleapis.com/drive/v3/files/${id}?alt=media&key=${apiKey}`;
+  if (mimeType === 'application/vnd.google-apps.presentation')
+    return `https://docs.google.com/presentation/d/${id}/export/pptx`;
+  // confirm=t skips Google's "can't scan large file" interstitial for public files
+  return `https://drive.usercontent.google.com/download?id=${id}&export=download&confirm=t`;
 }
 
 // ════════════════════════════════════════
@@ -1647,54 +1599,49 @@ function buildPortalUI(buckets) {
 // ════════════════════════════════════════
 // GOOGLE DRIVE API
 // ════════════════════════════════════════
-async function fetchDriveFiles(folderId) {
-  if (!apiKey) {
-    openSetup();
-    throw new Error('API key not configured. Please click ⚙ Setup to add it.');
-  }
-  let allFiles = [];
-  let pageToken = null;
-  const fields = encodeURIComponent('nextPageToken,files(id,name,mimeType)');
-  do {
-    showStatus(`Fetching files from Drive… (${allFiles.length} loaded)`);
-    let url = `https://www.googleapis.com/drive/v3/files`
-      + `?q=${encodeURIComponent(`'${folderId}' in parents and trashed=false`)}`
-      + `&fields=${fields}&pageSize=100&key=${apiKey}`;
-    if (pageToken) url += `&pageToken=${encodeURIComponent(pageToken)}`;
-    const res = await fetch(url);
-    if (!res.ok) {
-      const errData = await res.json().catch(() => ({}));
-      throw new Error(errData?.error?.message || `Drive API error ${res.status}`);
-    }
-    const data = await res.json();
-    allFiles = allFiles.concat(data.files || []);
-    pageToken = data.nextPageToken || null;
-  } while (pageToken);
-  return allFiles;
+const EXT_MIME = {
+  mp4:'video/mp4', webm:'video/webm', mov:'video/quicktime', mkv:'video/mpeg', avi:'video/avi',
+  pdf:'application/pdf',
+  ppt:'application/vnd.ms-powerpoint',
+  pptx:'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  png:'image/png', jpg:'image/jpeg', jpeg:'image/jpeg', gif:'image/gif', webp:'image/webp'
+};
+
+async function fetchManifest() {
+  const res = await fetch('files.json', { cache: 'no-cache' });
+  if (!res.ok) throw new Error('files.json not found');
+  const data = await res.json();
+  const list = Array.isArray(data) ? data : (data.files || []);
+  return list.map(f => ({
+    id: f.id,
+    name: f.name || f.id,
+    mimeType: f.mimeType || EXT_MIME[(f.name || '').split('.').pop().toLowerCase()] || ''
+  })).filter(f => f.id);
+}
+
+async function fetchDriveFiles() {
+  const m = await fetchManifest();
+  if (!m.length) throw new Error('No content available yet. Please check back soon.');
+  return m;
 }
 
 // ════════════════════════════════════════
 // MAIN LOAD FUNCTION
 // ════════════════════════════════════════
 async function loadPortal() {
-  const raw = folderInput.value.trim();
-  const fid = getFolderId(raw);
-  if (!fid) { showToast('❌ Invalid folder URL or ID — please check and try again.', true); return; }
-
   // Reset UI
   hero.style.display = 'none';
   tabNavOuter.classList.remove('visible');
   panels.style.display = 'none';
   panels.innerHTML = '';
   tabNav.innerHTML = '';
-  btnLoad.disabled = true;
-  showStatus('Connecting to Google Drive…');
+  showStatus('Loading content…');
 
   try {
-    const files = await fetchDriveFiles(fid);
+    const files = await fetchDriveFiles();
 
     if (!files.length) {
-      showToast('⚠️ No files found. Check folder ID and sharing permissions (must be "Anyone with the link").', true);
+      showToast('⚠️ No files found. Please check back soon.', true);
       hero.style.display = '';
       return;
     }
@@ -1722,16 +1669,13 @@ async function loadPortal() {
     showToast('❌ ' + err.message, true);
     console.error('[Portal Error]', err);
   } finally {
-    btnLoad.disabled = false;
   }
 }
 
 // ── Event listeners
-btnLoad.addEventListener('click', loadPortal);
-folderInput.addEventListener('keydown', e => { if (e.key === 'Enter') loadPortal(); });
 
-// ── Auto-load on page open if API key is saved
-if (apiKey) loadPortal();
+// ── Auto-load on page open (no API key required)
+loadPortal();
 </script>
 </body>
 </html>

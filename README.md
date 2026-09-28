@@ -11,21 +11,16 @@ A modern, responsive multimedia web portal that dynamically fetches and displays
 - ⬇ **Direct Downloads** — every item has an Export button (bypasses Drive preview)
 - 📱 **Fully responsive** — mobile, tablet, desktop
 
-## 🚀 Quick Start
+## 🚀 Quick Start (visitors)
 
-1. Open `index.html` in any browser (or deploy to Vercel/GitHub Pages)
-2. Click **⚙** → enter your Google Drive API Key
-3. Paste your Drive folder ID or URL → click **Load ▶**
+Just open the site — **no login, no API key**. Content loads automatically from `files.json`.
 
-## ⚙️ Setup
+## ⚙️ Updating content (site owner)
 
-### Google Drive API Key
-1. [Google Cloud Console](https://console.cloud.google.com) → Enable **Google Drive API**
-2. Create an API Key → restrict it to **Google Drive API**
-3. Enter it in the portal's ⚙ Setup panel (saved in localStorage)
+The site needs **no API key anywhere**. Content is listed in `files.json` (id, name, mimeType).
+To add an item: upload it to the Drive folder, set **Anyone with the link → Viewer**, and add its entry to `files.json`. Then `npx wrangler deploy`.
 
-### Folder Permissions
-- Right-click folder in Drive → **Share** → **"Anyone with the link"** → Viewer
+Viewing uses Drive `/preview` embeds; downloads use Drive's public download link.
 
 ## 🌐 Deploy
 
