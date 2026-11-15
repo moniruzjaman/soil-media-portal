@@ -11,6 +11,8 @@ A modern, responsive multimedia web portal that dynamically fetches and displays
 - ⬇ **Direct Downloads** — every item has an Export button (bypasses Drive preview)
 - 📱 **Fully responsive** — mobile, tablet, desktop
 
+https://soil-media-portal.mithun-hstu.workers.dev/
+
 ## 🚀 Quick Start (visitors)
 
 Just open the site — **no login, no API key**. Content loads automatically from `files.json`.
